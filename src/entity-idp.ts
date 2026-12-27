@@ -271,4 +271,25 @@ export class IdentityProvider extends Entity {
       request: req,
     });
   }
+
+  /**
+   * Build an unsolicited (IdP-initiated) login response.
+   *
+   * No prior `AuthnRequest` exists, so `InResponseTo` is omitted from the
+   * response (saml-core §3.2.2) and the SP's AssertionConsumerService is
+   * resolved from its metadata rather than from the request.
+   *
+   * @param sp target service provider
+   * @param binding `post`, `simpleSign`, or `redirect`
+   * @param user authenticated user
+   * @param relayState optional RelayState
+   */
+  public createUnsolicitedLoginResponse(
+    sp: ServiceProvider,
+    binding: string,
+    user: SAMLUser,
+    relayState?: string,
+  ): Promise<BindingContext | PostBindingContext | SimpleSignBindingContext> {
+    return this.createLoginResponse(sp, {} as RequestInfo, binding, user, { relayState });
+  }
 }

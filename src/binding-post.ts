@@ -190,7 +190,9 @@ async function base64LoginResponse(
     SubjectConfirmationDataNotOnOrAfter: fiveMinutesLater,
     NameIDFormat: selectedNameIDFormat,
     NameID: user.email || '',
-    InResponseTo: get<string>(requestInfo as Record<string, unknown>, 'extract.request.id', '') as string,
+    // Omitted when no request is supplied (IdP-initiated flow); the legacy
+    // and strict template engines both drop the attribute for null/undefined.
+    InResponseTo: undefined,
     AuthnStatement: '',
     AttributeStatement: '',
   };
