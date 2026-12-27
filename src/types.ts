@@ -126,6 +126,8 @@ export interface SAMLUser {
   email?: string;
   logoutNameID?: string;
   sessionIndex?: string;
+  /** Session expiry emitted as `SessionNotOnOrAfter` on the AuthnStatement. */
+  sessionNotOnOrAfter?: string;
   [key: string]: unknown;
 }
 
@@ -427,6 +429,12 @@ export interface IdentityProviderSettings {
 
   /** Login response template with optional attribute statements. */
   loginResponseTemplate?: LoginResponseTemplate;
+
+  /**
+   * AuthnContextClassRef emitted in the login response's AuthnStatement
+   * (saml-core §2.7.2.2). Omitted from the AuthnStatement when unset.
+   */
+  authnContextClassRef?: string;
 
   /** Logout request XML template. */
   logoutRequestTemplate?: SAMLDocumentTemplate;

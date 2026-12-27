@@ -214,7 +214,13 @@ async function base64LoginResponse(
     // overridden (closes #388); otherwise fall back to the library default.
     const baseTemplate = idpSetting.tagPrefixedDefaults?.loginResponseTemplate?.context
       ?? libsaml.defaultLoginResponseTemplate.context;
-    rawSamlResponse = libsaml.renderTags(baseTemplate, tvalue, idpSetting.templateRenderer);
+    // Inject the per-user AuthnStatement before rendering so the template
+    // engine does not XML-escape it.
+    const authnStatement = libsaml.authnStatementBuilder(user, idpSetting.authnContextClassRef);
+    const template = authnStatement
+      ? baseTemplate.replace('{AuthnStatement}', () => authnStatement)
+      : baseTemplate;
+    rawSamlResponse = libsaml.renderTags(template, tvalue, idpSetting.templateRenderer);
   }
   const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm } = idpSetting;
   const config = {
