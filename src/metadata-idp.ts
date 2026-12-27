@@ -135,7 +135,7 @@ export class IdpMetadata extends Metadata {
             entityID,
           },
         }, { IDPSSODescriptor }],
-      }] as any);
+      }] as unknown as Parameters<typeof xml>[0]);
     }
 
     super(meta as string | Buffer, [

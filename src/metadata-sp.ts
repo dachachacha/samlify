@@ -163,7 +163,7 @@ export class SpMetadata extends Metadata {
             'xmlns:ds': 'http://www.w3.org/2000/09/xmldsig#',
           },
         }, { SPSSODescriptor }],
-      }] as any);
+      }] as unknown as Parameters<typeof xml>[0]);
     }
 
     super(meta as string | Buffer, [
