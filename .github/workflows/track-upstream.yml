@@ -1,0 +1,53 @@
+name: Track upstream
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: master
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/tngan/samlify.git
+          git fetch upstream master --quiet
+
+      - name: Open an issue when upstream advances
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ahead=$(git rev-list --count HEAD..upstream/master)
+          if [ "$ahead" -le 0 ]; then
+            echo "No upstream advances."
+            exit 0
+          fi
+          # Idempotent: skip if an upstream-tracking issue is already open.
+          if gh issue list --state open --json number --jq 'length' | grep -q '^0$'; then :; else
+            echo "An upstream-tracking issue is already open."
+            exit 0
+          fi
+          git log --oneline HEAD..upstream/master > /tmp/upstream.log
+          {
+            echo "Upstream tngan/samlify advanced by $ahead commit(s) since this fork's master."
+            echo ""
+            echo '```'
+            cat /tmp/upstream.log
+            echo '```'
+            echo ""
+            echo "Review and port the relevant commits (especially any signature/crypto changes)."
+          } > /tmp/body.md
+          gh issue create \
+            --title "Track upstream: $ahead commit(s) behind" \
+            --body-file /tmp/body.md \
+            --label upstream
