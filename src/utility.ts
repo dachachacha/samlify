@@ -3,8 +3,8 @@
  * @author tngan
  * @desc Common helpers (encoding, compression, certificate / key handling).
  */
-import { X509Certificate, createPrivateKey } from 'crypto';
-import { deflateRawSync, inflateRawSync } from 'zlib';
+import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
 const BASE64_STR = 'base64';
 

@@ -4,19 +4,19 @@
  * @desc Binding-level API for SAML HTTP-Redirect. Builds signed/unsigned
  * redirect URLs for login/logout requests and responses.
  */
-import utility, { get } from './utility';
-import libsaml from './libsaml';
+import utility, { get } from './utility.js';
+import libsaml from './libsaml.js';
 import type {
   BindingContext,
   RequestInfo,
   SAMLUser,
   TagReplacementMap,
-} from './types';
-import type { IdentityProvider as Idp } from './entity-idp';
-import type { ServiceProvider as Sp } from './entity-sp';
-import type Entity from './entity';
-import * as url from 'url';
-import { wording, namespace } from './urn';
+} from './types.js';
+import type { IdentityProvider as Idp } from './entity-idp.js';
+import type { ServiceProvider as Sp } from './entity-sp.js';
+import type Entity from './entity.js';
+import * as url from 'node:url';
+import { wording, namespace } from './urn.js';
 
 const binding = wording.binding;
 const urlParams = wording.urlParams;

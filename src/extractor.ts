@@ -6,11 +6,11 @@
  * evaluates them against an XML document.
  */
 import { select, SelectedValue, SelectReturnType } from 'xpath';
-import { uniq, last, zipObject, notEmpty, escapeXPathValue, camelCase } from './utility';
-import { parseXml } from './xml';
-import type { ExtractorField, ExtractorFields, ExtractorResult, ExtractorValue } from './types';
+import { uniq, last, zipObject, notEmpty, escapeXPathValue, camelCase } from './utility.js';
+import { parseXml } from './xml.js';
+import type { ExtractorField, ExtractorFields, ExtractorResult, ExtractorValue } from './types.js';
 
-export type { ExtractorField, ExtractorFields, ExtractorResult } from './types';
+export type { ExtractorField, ExtractorFields, ExtractorResult } from './types.js';
 
 /**
  * Coerce the heterogeneous return type of `xpath.select` into a Node array.

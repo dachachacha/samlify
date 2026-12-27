@@ -4,11 +4,11 @@
  * @desc Metadata of an identity provider (IdP). Accepts either a raw XML
  * document or a structured options object and presents a normalised API.
  */
-import Metadata, { MetadataInterface } from './metadata';
-import { MetadataIdpOptions, MetadataIdpConstructor, XmlElementArray, XmlAttributeMap } from './types';
-import { namespace, elementsOrder as order } from './urn';
-import libsaml from './libsaml';
-import { castArrayOpt, isNonEmptyArray, isString } from './utility';
+import Metadata, { MetadataInterface } from './metadata.js';
+import { MetadataIdpOptions, MetadataIdpConstructor, XmlElementArray, XmlAttributeMap } from './types.js';
+import { namespace, elementsOrder as order } from './urn.js';
+import libsaml from './libsaml.js';
+import { castArrayOpt, isNonEmptyArray, isString } from './utility.js';
 import xml from 'xml';
 
 /** Public interface exposed by IdP metadata instances. */

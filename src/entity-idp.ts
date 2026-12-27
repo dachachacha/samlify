@@ -4,7 +4,7 @@
  * @desc Identity provider: builds login responses and parses inbound
  * login requests coming from a service provider.
  */
-import Entity from './entity';
+import Entity from './entity.js';
 import type {
   BindingContext,
   ESamlHttpRequest,
@@ -18,15 +18,15 @@ import type {
   ServiceProviderConstructor as ServiceProvider,
   CreateLoginResponseOptions,
   CustomTagReplacement,
-} from './types';
-import { normalizeCreateLoginResponseOptions } from './options';
-import libsaml from './libsaml';
-import { namespace } from './urn';
-import postBinding from './binding-post';
-import redirectBinding from './binding-redirect';
-import simpleSignBinding from './binding-simplesign';
-import { flow } from './flow';
-import { isString } from './utility';
+} from './types.js';
+import { normalizeCreateLoginResponseOptions } from './options.js';
+import libsaml from './libsaml.js';
+import { namespace } from './urn.js';
+import postBinding from './binding-post.js';
+import redirectBinding from './binding-redirect.js';
+import simpleSignBinding from './binding-simplesign.js';
+import { flow } from './flow.js';
+import { isString } from './utility.js';
 
 /**
  * Factory returning a new {@link IdentityProvider}. An IdP can be built

@@ -4,7 +4,7 @@
  * @desc Service provider: builds login requests and parses inbound login
  * responses coming from an identity provider.
  */
-import Entity from './entity';
+import Entity from './entity.js';
 import type {
   BindingContext,
   PostBindingContext,
@@ -16,13 +16,13 @@ import type {
   CreateLoginRequestOptions,
   CustomTagReplacement,
   ParseLoginResponseOptions,
-} from './types';
-import { normalizeCreateLoginRequestOptions } from './options';
-import { namespace } from './urn';
-import redirectBinding from './binding-redirect';
-import postBinding from './binding-post';
-import simpleSignBinding from './binding-simplesign';
-import { flow } from './flow';
+} from './types.js';
+import { normalizeCreateLoginRequestOptions } from './options.js';
+import { namespace } from './urn.js';
+import redirectBinding from './binding-redirect.js';
+import postBinding from './binding-post.js';
+import simpleSignBinding from './binding-simplesign.js';
+import { flow } from './flow.js';
 
 /**
  * Factory returning a new {@link ServiceProvider}. An SP can be built from

@@ -5,24 +5,24 @@
  * encryption/decryption, and XPath helpers used by the higher-level flows.
  */
 
-import utility, { flattenDeep, isString, escapeXPathValue, camelCase } from './utility';
-import { algorithms, wording, namespace } from './urn';
+import utility, { flattenDeep, isString, escapeXPathValue, camelCase } from './utility.js';
+import { algorithms, wording, namespace } from './urn.js';
 import { select, SelectReturnType } from 'xpath';
-import { MetadataInterface } from './metadata';
+import { MetadataInterface } from './metadata.js';
 import { SignedXml } from 'xml-crypto';
 import * as xmlenc from '@authenio/xml-encryption';
-import { getContext } from './api';
-import { parseXml } from './xml';
-import { renderTemplate, escapeXmlValue, placeholderName } from './template';
-import type { TemplateRenderer } from './template';
-import * as crypto from 'crypto';
-import * as fs from 'fs';
+import { getContext } from './api.js';
+import { parseXml } from './xml.js';
+import { renderTemplate, escapeXmlValue, placeholderName } from './template.js';
+import type { TemplateRenderer } from './template.js';
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
 import type {
   EntitySetting,
   SignatureConfig,
   TagReplacementMap,
   XmlElementArray,
-} from './types';
+} from './types.js';
 
 const signatureAlgorithms = algorithms.signature;
 const digestAlgorithms = algorithms.digest;

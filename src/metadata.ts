@@ -3,13 +3,13 @@
  * @author tngan
  * @desc Abstraction for SAML entity metadata (IdP and SP share this base).
  */
-import * as fs from 'fs';
-import { namespace } from './urn';
+import * as fs from 'node:fs';
+import { namespace } from './urn.js';
 import { select } from 'xpath';
-import { extract } from './extractor';
-import { isString, toCertificateBody } from './utility';
-import { parseXml } from './xml';
-import type { ExtractorFields } from './types';
+import { extract } from './extractor.js';
+import { isString, toCertificateBody } from './utility.js';
+import { parseXml } from './xml.js';
+import type { ExtractorFields } from './types.js';
 
 /** Public interface exposed by every metadata instance. */
 export interface MetadataInterface {

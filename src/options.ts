@@ -14,7 +14,7 @@ import type {
   CreateLogoutRequestOptions,
   CreateLogoutResponseOptions,
   CustomTagReplacement,
-} from './types';
+} from './types.js';
 
 /**
  * Resolve the 3rd-position parameter of `ServiceProvider#createLoginRequest`.

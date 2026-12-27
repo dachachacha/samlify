@@ -5,14 +5,14 @@
  * entities. Owns configuration merging, metadata delegation, and the
  * high-level parse/create helpers used by both sides.
  */
-import { randomUUID } from 'crypto';
-import { isString, isNonEmptyArray } from './utility';
-import { namespace, wording, algorithms, messageConfigurations } from './urn';
-import IdpMetadata, { IdpMetadata as IdpMetadataConstructor } from './metadata-idp';
-import SpMetadata, { SpMetadata as SpMetadataConstructor } from './metadata-sp';
-import redirectBinding from './binding-redirect';
-import postBinding from './binding-post';
-import simpleSignBinding from './binding-simplesign';
+import { randomUUID } from 'node:crypto';
+import { isString, isNonEmptyArray } from './utility.js';
+import { namespace, wording, algorithms, messageConfigurations } from './urn.js';
+import IdpMetadata, { IdpMetadata as IdpMetadataConstructor } from './metadata-idp.js';
+import SpMetadata, { SpMetadata as SpMetadataConstructor } from './metadata-sp.js';
+import redirectBinding from './binding-redirect.js';
+import postBinding from './binding-post.js';
+import simpleSignBinding from './binding-simplesign.js';
 import type {
   MetadataIdpConstructor,
   MetadataSpConstructor,
@@ -26,12 +26,12 @@ import type {
   CreateLogoutRequestOptions,
   CreateLogoutResponseOptions,
   CustomTagReplacement,
-} from './types';
+} from './types.js';
 import {
   normalizeCreateLogoutRequestOptions,
   normalizeCreateLogoutResponseOptions,
-} from './options';
-import { flow } from './flow';
+} from './options.js';
+import { flow } from './flow.js';
 
 export type {
   ESamlHttpRequest,
@@ -40,7 +40,7 @@ export type {
   SimpleSignBindingContext,
   SimpleSignComputedContext,
   ParseResult,
-} from './types';
+} from './types.js';
 
 const dataEncryptionAlgorithm = algorithms.encryption.data;
 const keyEncryptionAlgorithm = algorithms.encryption.key;

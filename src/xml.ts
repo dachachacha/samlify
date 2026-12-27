@@ -3,7 +3,7 @@
  * @author tngan
  * @desc Internal helper for parsing XML with the module-wide DOM parser.
  */
-import { getContext } from './api';
+import { getContext } from './api.js';
 
 /**
  * Parse an XML string with the parser configured in the runtime context.
