@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { isString, isNonEmptyArray } from './utility.js';
-import { namespace, wording, algorithms, messageConfigurations } from './urn.js';
+import { namespace, wording, algorithms, messageConfigurations, type BindingType } from './urn.js';
 import IdpMetadata, { IdpMetadata as IdpMetadataConstructor } from './metadata-idp.js';
 import SpMetadata, { SpMetadata as SpMetadataConstructor } from './metadata-sp.js';
 import redirectBinding from './binding-redirect.js';
@@ -233,7 +233,7 @@ export default class Entity {
     const opts = normalizeCreateLogoutResponseOptions(optionsOrRelayState, legacyCustomTagReplacement);
     const relayState = opts.relayState ?? this.entitySetting.relayState ?? '';
     const customTagReplacement = opts.customTagReplacement;
-    const protocol = namespace.binding[binding];
+    const protocol = namespace.binding[binding as BindingType];
     if (protocol === namespace.binding.redirect) {
       return redirectBinding.logoutResponseRedirectURL(requestInfo, {
         init: this,

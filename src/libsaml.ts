@@ -421,7 +421,7 @@ const libSaml = () => {
    * @returns digest algorithm URI or undefined when unsupported
    */
   function getDigestMethod(sigAlg: string): string | undefined {
-    return digestAlgorithms[sigAlg];
+    return (digestAlgorithms as Record<string, string>)[sigAlg];
   }
 
   /**

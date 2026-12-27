@@ -11,7 +11,7 @@ import {
   XmlElementArray,
   XmlAttributeMap,
 } from './types.js';
-import { namespace, elementsOrder as order } from './urn.js';
+import { namespace, elementsOrder as order, type BindingType } from './urn.js';
 import libsaml from './libsaml.js';
 import { castArrayOpt, isNonEmptyArray, isString } from './utility.js';
 import xml from 'xml';
@@ -163,7 +163,7 @@ export class SpMetadata extends Metadata {
             'xmlns:ds': 'http://www.w3.org/2000/09/xmldsig#',
           },
         }, { SPSSODescriptor }],
-      }]);
+      }] as any);
     }
 
     super(meta as string | Buffer, [
@@ -204,7 +204,7 @@ export class SpMetadata extends Metadata {
   public getAssertionConsumerService(binding: string): string | string[] {
     if (isString(binding)) {
       let location: string | undefined;
-      const bindName = namespace.binding[binding];
+      const bindName = namespace.binding[binding as BindingType];
       const acs = (this.meta as Record<string, unknown>).assertionConsumerService as
         | Array<{ binding: string; location: string }>
         | { binding: string; location: string };

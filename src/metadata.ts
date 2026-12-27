@@ -4,7 +4,7 @@
  * @desc Abstraction for SAML entity metadata (IdP and SP share this base).
  */
 import * as fs from 'node:fs';
-import { namespace } from './urn.js';
+import { namespace, type BindingType } from './urn.js';
 import { select } from 'xpath';
 import { extract } from './extractor.js';
 import { isString, toCertificateBody } from './utility.js';
@@ -195,7 +195,7 @@ export default class Metadata implements MetadataInterface {
    */
   public getSingleLogoutService(binding: string | undefined): string | object {
     if (binding && isString(binding)) {
-      const bindType = namespace.binding[binding];
+      const bindType = namespace.binding[binding as BindingType];
       let singleLogoutService = this.meta.singleLogoutService;
       if (!(singleLogoutService instanceof Array)) {
         singleLogoutService = [singleLogoutService as { binding: string; location: string }];

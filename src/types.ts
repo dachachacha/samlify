@@ -53,7 +53,8 @@ export type ExtractorValue =
   | number
   | boolean
   | null
-  | Record<string, string | string[]>;
+  | Record<string, string | string[]>
+  | Record<string, string | string[]>[];
 
 /**
  * Result object produced by `extract`. Keys depend on the fields requested;

@@ -18,7 +18,7 @@ import type {
   ParseLoginResponseOptions,
 } from './types.js';
 import { normalizeCreateLoginRequestOptions } from './options.js';
-import { namespace } from './urn.js';
+import { namespace, type BindingType } from './urn.js';
 import redirectBinding from './binding-redirect.js';
 import postBinding from './binding-post.js';
 import simpleSignBinding from './binding-simplesign.js';
@@ -100,7 +100,7 @@ export class ServiceProvider extends Entity {
     const selectedBinding = binding ?? 'redirect';
 
     const nsBinding = namespace.binding;
-    const protocol = nsBinding[selectedBinding];
+    const protocol = nsBinding[selectedBinding as BindingType];
     // saml-core §3.4.1 / saml-metadata §2.4.4: the SP's `AuthnRequestsSigned`
     // attribute and the IdP's `WantAuthnRequestsSigned` attribute must agree;
     // surface both observed values so the operator can tell which side is

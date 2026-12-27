@@ -26,6 +26,15 @@ function toNodeArray(result: SelectReturnType): Node[] {
 }
 
 /**
+ * Coerce an XPath attribute selection into an `Attr` array. Attribute
+ * selections return DOM `Attr` nodes, but `xpath.select` types them as
+ * `Node`; this narrows the result for `.name` / `.value` access.
+ */
+function toAttrArray(result: SelectReturnType): Attr[] {
+  return toNodeArray(result) as Attr[];
+}
+
+/**
  * Build an absolute XPath expression from a list of local-name segments.
  * A segment prefixed with `~` matches any element whose local-name contains
  * the remaining text (case-sensitive substring).
@@ -310,7 +319,7 @@ export function extract(context: string, fields: ExtractorField[]): ExtractorRes
       const indexPath = buildAttributeXPath(index);
       const fullLocalXPath = `${baseXPath}${indexPath}`;
       const parentNodes = toNodeArray(select(baseXPath, targetDoc));
-      const parentAttributes = toNodeArray(select(fullLocalXPath, targetDoc)).map((n: Attr) => n.value);
+      const parentAttributes = toAttrArray(select(fullLocalXPath, targetDoc)).map(n => n.value);
       const childXPath = buildAbsoluteXPath([last(localPath as string[])].concat(attributePath));
       const childAttributeXPath = buildAttributeXPath(attributes);
       const fullChildXPath = `${childXPath}${childAttributeXPath}`;
@@ -322,7 +331,7 @@ export function extract(context: string, fields: ExtractorField[]): ExtractorRes
           return childValues.length === 1 ? childValues[0] : childValues;
         }
         if (attributes.length > 0) {
-          const childValues = toNodeArray(select(fullChildXPath, nodeDoc)).map((n: Attr) => n.value);
+          const childValues = toAttrArray(select(fullChildXPath, nodeDoc)).map(n => n.value);
           return childValues.length === 1 ? childValues[0] : childValues;
         }
         return null;
@@ -351,7 +360,7 @@ export function extract(context: string, fields: ExtractorField[]): ExtractorRes
       const childXPath = `${buildAbsoluteXPath([last(localPath as string[])])}${attributeXPath}`;
       const attributeValues = baseNode.map((node: string) => {
         const nodeDoc = parseXml(node);
-        return toNodeArray(select(childXPath, nodeDoc)).reduce<Record<string, string>>((r, n: Attr) => {
+        return toAttrArray(select(childXPath, nodeDoc)).reduce<Record<string, string>>((r, n) => {
           r[camelCase(n.name)] = n.value;
           return r;
         }, {});
@@ -363,7 +372,7 @@ export function extract(context: string, fields: ExtractorField[]): ExtractorRes
     // Single-attribute capture.
     if (attributes.length === 1) {
       const fullPath = `${baseXPath}${attributeXPath}`;
-      const attributeValues = toNodeArray(select(fullPath, targetDoc)).map((n: Attr) => n.value);
+      const attributeValues = toAttrArray(select(fullPath, targetDoc)).map(n => n.value);
       result[key] = attributeValues[0];
       return result;
     }

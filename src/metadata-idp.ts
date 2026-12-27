@@ -6,7 +6,7 @@
  */
 import Metadata, { MetadataInterface } from './metadata.js';
 import { MetadataIdpOptions, MetadataIdpConstructor, XmlElementArray, XmlAttributeMap } from './types.js';
-import { namespace, elementsOrder as order } from './urn.js';
+import { namespace, elementsOrder as order, type BindingType } from './urn.js';
 import libsaml from './libsaml.js';
 import { castArrayOpt, isNonEmptyArray, isString } from './utility.js';
 import xml from 'xml';
@@ -135,7 +135,7 @@ export class IdpMetadata extends Metadata {
             entityID,
           },
         }, { IDPSSODescriptor }],
-      }]);
+      }] as any);
     }
 
     super(meta as string | Buffer, [
@@ -176,7 +176,7 @@ export class IdpMetadata extends Metadata {
    */
   getSingleSignOnService(binding: string): string | object {
     if (isString(binding)) {
-      const bindName = namespace.binding[binding];
+      const bindName = namespace.binding[binding as BindingType];
       const services = (this.meta as Record<string, Record<string, string>>).singleSignOnService;
       const service = services && services[bindName];
       if (service) {

@@ -21,7 +21,7 @@ import type {
 } from './types.js';
 import { normalizeCreateLoginResponseOptions } from './options.js';
 import libsaml from './libsaml.js';
-import { namespace } from './urn.js';
+import { namespace, type BindingType } from './urn.js';
 import postBinding from './binding-post.js';
 import redirectBinding from './binding-redirect.js';
 import simpleSignBinding from './binding-simplesign.js';
@@ -218,7 +218,7 @@ export class IdentityProvider extends Entity {
     const encryptThenSign = opts.encryptThenSign;
     const relayState = opts.relayState;
 
-    const protocol = namespace.binding[binding];
+    const protocol = namespace.binding[binding as BindingType];
     let context: BindingContext | SimpleSignBindingContext | null = null;
     switch (protocol) {
       case namespace.binding.post:
