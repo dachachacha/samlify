@@ -4,6 +4,15 @@
  * @desc Global module configuration: XML schema validator and DOM parser.
  */
 import { DOMParser as Dom, DOMParserOptions } from '@xmldom/xmldom';
+import { createLogger, setLogger, setLogLevel } from './logger.js';
+import type { Logger, LogLevel } from './logger.js';
+
+// Re-export the injectable-logger surface alongside the other module
+// configuration entry points (`setSchemaValidator`, `setDOMParserOptions`).
+export { setLogger, setLogLevel };
+export type { Logger, LogLevel };
+
+const apiLogger = createLogger('api');
 
 /** Module-wide runtime configuration. */
 interface Context extends ValidatorContext, DOMParserContext {}
@@ -45,7 +54,7 @@ const xxeSafeOnError: ErrorHandler = (level, msg) => {
   if (level === 'fatalError') {
     throw new Error(`XML fatal error: ${msg}`);
   }
-  console.warn(`[xmldom warning] ${msg}`);
+  apiLogger.warn(`[xmldom warning] ${msg}`);
 };
 
 /**

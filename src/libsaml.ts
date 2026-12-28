@@ -12,6 +12,7 @@ import { MetadataInterface } from './metadata.js';
 import { SignedXml } from 'xml-crypto';
 import * as xmlenc from '@authenio/xml-encryption';
 import { getContext } from './api.js';
+import { createLogger } from './logger.js';
 import { parseXml } from './xml.js';
 import { renderTemplate, escapeXmlValue, placeholderName } from './template.js';
 import type { TemplateRenderer } from './template.js';
@@ -29,6 +30,7 @@ const signatureAlgorithms = algorithms.signature;
 const digestAlgorithms = algorithms.digest;
 const certUse = wording.certUse;
 const urlParams = wording.urlParams;
+const logger = createLogger('libsaml');
 // Key transport and data encryption algorithms refused on decryption unless
 // `allowInsecureDecryptionAlgorithms` is set.
 const insecureEncryptionAlgorithms = [
@@ -40,7 +42,7 @@ const insecureEncryptionAlgorithms = [
 function warnInsecureEncryptionAlgorithms(used: Array<string | undefined>): void {
   insecureEncryptionAlgorithms
     .filter(algorithm => used.includes(algorithm))
-    .forEach(algorithm => console.warn(`${algorithm} is no longer recommended due to security reasons. Please deprecate its use as soon as possible.`));
+    .forEach(algorithm => logger.warn(`${algorithm} is no longer recommended due to security reasons. Please deprecate its use as soon as possible.`));
 }
 
 /** Coerce the heterogeneous return of `xpath.select` into a Node array. */
@@ -789,6 +791,8 @@ const libSaml = () => {
 
         verified = sig.checkSignature(doc.toString());
 
+        logger.debug(`verifySignature: ${verified ? 'verified' : 'rejected'} a signature node`);
+
         // A signature that is present but does not verify fails the message;
         // falling through to the next one would let a broken message
         // signature be ignored whenever the assertion signature verifies.
@@ -970,6 +974,7 @@ const libSaml = () => {
         const rawAssertionNode = assertions[0];
 
         if (sourceEntitySetting.isAssertionEncrypted) {
+          logger.debug(`encryptAssertion: data=${sourceEntitySetting.dataEncryptionAlgorithm} key=${sourceEntitySetting.keyEncryptionAlgorithm}`);
           warnInsecureEncryptionAlgorithms([sourceEntitySetting.dataEncryptionAlgorithm, sourceEntitySetting.keyEncryptionAlgorithm]);
           const encryptCert = utility.toCertificateBody(targetEntityMetadata.getX509Certificate(certUse.encrypt) as string);
           const publicKeyPem = utility.getPublicKeyPemFromCertificate(encryptCert);
@@ -986,7 +991,7 @@ const libSaml = () => {
           }, (err, res) => {
             /* v8 ignore start */
             if (err) {
-              console.error(err);
+              logger.error('assertion encryption failed:', err instanceof Error ? err.message : String(err));
               return reject(new Error('ERR_EXCEPTION_OF_ASSERTION_ENCRYPTION'));
             }
             if (!res) {
@@ -1056,7 +1061,7 @@ const libSaml = () => {
         }, (err, res) => {
           /* v8 ignore start */
           if (err) {
-            console.error(err);
+            logger.error('assertion decryption failed:', err instanceof Error ? err.message : String(err));
             return reject(new Error('ERR_EXCEPTION_OF_ASSERTION_DECRYPTION'));
           }
           if (!res) {

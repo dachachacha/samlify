@@ -3,6 +3,9 @@
  * @author tngan
  * @desc Time-window validators for SAML `NotBefore` / `NotOnOrAfter` conditions.
  */
+import { createLogger } from './logger.js';
+
+const logger = createLogger('validator');
 
 /** Signed clock-drift tolerance in milliseconds for the two boundaries. */
 type DriftTolerance = [number, number];
@@ -30,7 +33,7 @@ function verifyTime(
   const now = new Date();
 
   if (!utcNotBefore && !utcNotOnOrAfter) {
-    console.warn("You intend to have time validation however the document doesn't include the valid range.");
+    logger.warn("You intend to have time validation however the document doesn't include the valid range.");
     return true;
   }
 

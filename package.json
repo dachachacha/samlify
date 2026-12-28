@@ -1,6 +1,6 @@
 {
   "name": "@dachachacha/samlify",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "Node.js library for SAML SSO (dachachacha fork: ESM-only, strict TS)",
   "type": "module",
   "publishConfig": {

@@ -22,6 +22,7 @@ import {
 } from './extractor.js';
 import type { ESamlHttpRequest, ExtractorResult } from './types.js';
 import type Entity from './entity.js';
+import { createLogger } from './logger.js';
 
 import {
   BindingNamespace,
@@ -33,6 +34,13 @@ import {
 
 const bindDict = wording.binding;
 const urlParams = wording.urlParams;
+const logger = createLogger('flow');
+
+/** Log the rejection code at debug and reject with an Error carrying it. */
+function reject(code: string): Promise<never> {
+  logger.debug(`rejecting: ${code}`);
+  return Promise.reject(new Error(code));
+}
 
 /** Result emitted by the flow dispatcher for successful inbound messages. */
 export interface FlowResult {
@@ -193,8 +201,8 @@ function checkBearerConfirmation(self: Entity, extracted: ExtractorResult): stri
       return 'ERR_RECIPIENT_MISMATCH';
     }
     if (checkRecipient && !recipient) {
-      console.warn(
-        `[samlify] bearer SubjectConfirmationData without Recipient from ${String(extracted.issuer)}; `
+      logger.warn(
+        `bearer SubjectConfirmationData without Recipient from ${String(extracted.issuer)}; `
         + 'saml-profiles §4.1.4.2 requires it, only the Audience binds this assertion to the SP.',
       );
     }
@@ -321,8 +329,8 @@ async function checkLogoutMessage(
 ): Promise<string | null> {
   const error = await logoutMessageError(self, parserType, extracted);
   if (!error && !signatureChecked) {
-    console.warn(
-      `[samlify] accepted an unsigned ${parserType} from ${String(extracted.issuer)}; `
+    logger.warn(
+      `accepted an unsigned ${parserType} from ${String(extracted.issuer)}; `
       + `set want${parserType}Signed: true to require a signature (the default in v3).`,
     );
   }
@@ -520,15 +528,16 @@ async function redirectFlow(options: FlowOptions): Promise<FlowResult> {
   const content = (query as Record<string, string | undefined>)[direction];
 
   if (content === undefined) {
-    return Promise.reject(new Error('ERR_REDIRECT_FLOW_BAD_ARGS'));
+    return reject('ERR_REDIRECT_FLOW_BAD_ARGS');
   }
 
   const xmlString = inflateString(decodeURIComponent(content));
+  logger.debug(`redirectFlow: decoded ${parserType}, contentBytes=${xmlString.length}`);
 
   try {
     await libsaml.isValidXml(xmlString);
   } catch {
-    return Promise.reject(new Error('ERR_INVALID_XML'));
+    return reject('ERR_INVALID_XML');
   }
 
   assertMessageType(xmlString, parserType as string);
@@ -558,7 +567,7 @@ async function redirectFlow(options: FlowOptions): Promise<FlowResult> {
 
   if (checkSignature) {
     if (!signature || !sigAlg) {
-      return Promise.reject(new Error('ERR_MISSING_SIG_ALG'));
+      return reject('ERR_MISSING_SIG_ALG');
     }
 
     const base64Signature = Buffer.from(decodeURIComponent(signature), 'base64');
@@ -585,10 +594,11 @@ async function redirectFlow(options: FlowOptions): Promise<FlowResult> {
     );
 
     if (!verified) {
-      return Promise.reject(new Error('ERR_FAILED_MESSAGE_SIGNATURE_VERIFICATION'));
+      return reject('ERR_FAILED_MESSAGE_SIGNATURE_VERIFICATION');
     }
 
     parseResult.sigAlg = decodeSigAlg;
+    logger.debug(`redirectFlow: signature verified, sigAlg=${decodeSigAlg}`);
     if (signedRelayState !== undefined) {
       parseResult.relayState = signedRelayState;
     }
@@ -602,40 +612,40 @@ async function redirectFlow(options: FlowOptions): Promise<FlowResult> {
     && extractedProperties
     && extractedProperties.issuer !== issuer
   ) {
-    return Promise.reject(new Error('ERR_UNMATCH_ISSUER'));
+    return reject('ERR_UNMATCH_ISSUER');
   }
 
   if (parserType === 'LogoutRequest' || parserType === 'LogoutResponse') {
     const logoutError = await checkLogoutMessage(self, parserType, extractedProperties, checkSignature);
     if (logoutError) {
-      return Promise.reject(new Error(logoutError));
+      return reject(logoutError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedAudience(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_AUDIENCE_MISMATCH'));
+    return reject('ERR_AUDIENCE_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedRecipient(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_RECIPIENT_MISMATCH'));
+    return reject('ERR_RECIPIENT_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse') {
     const confirmationError = checkBearerConfirmation(self, extractedProperties);
     if (confirmationError) {
-      return Promise.reject(new Error(confirmationError));
+      return reject(confirmationError);
     }
   }
 
   if (parserType === 'SAMLResponse') {
     const inResponseToError = checkInResponseTo(self, extractedProperties, checkSignature, options.inResponseTo);
     if (inResponseToError) {
-      return Promise.reject(new Error(inResponseToError));
+      return reject(inResponseToError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isSessionValid(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_EXPIRED_SESSION'));
+    return reject('ERR_EXPIRED_SESSION');
   }
 
   // Assertion validity window. SAML core 2.4.1.2.
@@ -648,13 +658,13 @@ async function redirectFlow(options: FlowOptions): Promise<FlowResult> {
       self.entitySetting.clockDrifts,
     )
   ) {
-    return Promise.reject(new Error('ERR_SUBJECT_UNCONFIRMED'));
+    return reject('ERR_SUBJECT_UNCONFIRMED');
   }
 
   if (parserType === 'SAMLResponse') {
     const replayError = await checkReplay(self, extractedProperties);
     if (replayError) {
-      return Promise.reject(new Error(replayError));
+      return reject(replayError);
     }
   }
 
@@ -681,6 +691,7 @@ async function postFlow(options: FlowOptions): Promise<FlowResult> {
   const encodedRequest = (body as Record<string, string | undefined>)[direction] as string;
 
   let samlContent = String(base64Decode(encodedRequest));
+  logger.debug(`postFlow: decoded ${parserType}, contentBytes=${samlContent.length}`);
 
   const verificationOptions = {
     metadata: from.entityMeta,
@@ -719,12 +730,12 @@ async function postFlow(options: FlowOptions): Promise<FlowResult> {
       if (decryptedDocVerified) {
         extractorFields = getDefaultExtractorFields(parserType, verifiedDecryptedAssertion);
       } else {
-        return Promise.reject(new Error('FAILED_TO_VERIFY_SIGNATURE'));
+        return reject('FAILED_TO_VERIFY_SIGNATURE');
       }
     } else if (verified) {
       extractorFields = getDefaultExtractorFields(parserType, verifiedAssertionNode);
     } else {
-      return Promise.reject(new Error('FAILED_TO_VERIFY_SIGNATURE'));
+      return reject('FAILED_TO_VERIFY_SIGNATURE');
     }
   }
 
@@ -747,40 +758,40 @@ async function postFlow(options: FlowOptions): Promise<FlowResult> {
     && extractedProperties
     && extractedProperties.issuer !== issuer
   ) {
-    return Promise.reject(new Error('ERR_UNMATCH_ISSUER'));
+    return reject('ERR_UNMATCH_ISSUER');
   }
 
   if (parserType === 'LogoutRequest' || parserType === 'LogoutResponse') {
     const logoutError = await checkLogoutMessage(self, parserType, extractedProperties, checkSignature);
     if (logoutError) {
-      return Promise.reject(new Error(logoutError));
+      return reject(logoutError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedAudience(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_AUDIENCE_MISMATCH'));
+    return reject('ERR_AUDIENCE_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedRecipient(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_RECIPIENT_MISMATCH'));
+    return reject('ERR_RECIPIENT_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse') {
     const confirmationError = checkBearerConfirmation(self, extractedProperties);
     if (confirmationError) {
-      return Promise.reject(new Error(confirmationError));
+      return reject(confirmationError);
     }
   }
 
   if (parserType === 'SAMLResponse') {
     const inResponseToError = checkInResponseTo(self, extractedProperties, messageSigned, options.inResponseTo);
     if (inResponseToError) {
-      return Promise.reject(new Error(inResponseToError));
+      return reject(inResponseToError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isSessionValid(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_EXPIRED_SESSION'));
+    return reject('ERR_EXPIRED_SESSION');
   }
 
   if (
@@ -792,13 +803,13 @@ async function postFlow(options: FlowOptions): Promise<FlowResult> {
       self.entitySetting.clockDrifts,
     )
   ) {
-    return Promise.reject(new Error('ERR_SUBJECT_UNCONFIRMED'));
+    return reject('ERR_SUBJECT_UNCONFIRMED');
   }
 
   if (parserType === 'SAMLResponse') {
     const replayError = await checkReplay(self, extractedProperties);
     if (replayError) {
-      return Promise.reject(new Error(replayError));
+      return reject(replayError);
     }
   }
 
@@ -822,15 +833,16 @@ async function postSimpleSignFlow(options: FlowOptions): Promise<FlowResult> {
   const signature: string = (body as Record<string, string>)['Signature'];
 
   if (encodedRequest === undefined) {
-    return Promise.reject(new Error('ERR_SIMPLESIGN_FLOW_BAD_ARGS'));
+    return reject('ERR_SIMPLESIGN_FLOW_BAD_ARGS');
   }
 
   const xmlString = String(base64Decode(encodedRequest));
+  logger.debug(`postSimpleSignFlow: decoded ${parserType}, contentBytes=${xmlString.length}`);
 
   try {
     await libsaml.isValidXml(xmlString);
   } catch {
-    return Promise.reject(new Error('ERR_INVALID_XML'));
+    return reject('ERR_INVALID_XML');
   }
 
   assertMessageType(xmlString, parserType as string);
@@ -860,7 +872,7 @@ async function postSimpleSignFlow(options: FlowOptions): Promise<FlowResult> {
 
   if (checkSignature) {
     if (!signature || !sigAlg) {
-      return Promise.reject(new Error('ERR_MISSING_SIG_ALG'));
+      return reject('ERR_MISSING_SIG_ALG');
     }
 
     const base64Signature = Buffer.from(signature, 'base64');
@@ -886,10 +898,11 @@ async function postSimpleSignFlow(options: FlowOptions): Promise<FlowResult> {
     );
 
     if (!verified) {
-      return Promise.reject(new Error('ERR_FAILED_MESSAGE_SIGNATURE_VERIFICATION'));
+      return reject('ERR_FAILED_MESSAGE_SIGNATURE_VERIFICATION');
     }
 
     parseResult.sigAlg = sigAlg;
+    logger.debug(`postSimpleSignFlow: signature verified, sigAlg=${sigAlg}`);
     if (signedRelayState !== undefined) {
       parseResult.relayState = signedRelayState;
     }
@@ -903,40 +916,40 @@ async function postSimpleSignFlow(options: FlowOptions): Promise<FlowResult> {
     && extractedProperties
     && extractedProperties.issuer !== issuer
   ) {
-    return Promise.reject(new Error('ERR_UNMATCH_ISSUER'));
+    return reject('ERR_UNMATCH_ISSUER');
   }
 
   if (parserType === 'LogoutRequest' || parserType === 'LogoutResponse') {
     const logoutError = await checkLogoutMessage(self, parserType, extractedProperties, checkSignature);
     if (logoutError) {
-      return Promise.reject(new Error(logoutError));
+      return reject(logoutError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedAudience(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_AUDIENCE_MISMATCH'));
+    return reject('ERR_AUDIENCE_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse' && !isIntendedRecipient(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_RECIPIENT_MISMATCH'));
+    return reject('ERR_RECIPIENT_MISMATCH');
   }
 
   if (parserType === 'SAMLResponse') {
     const confirmationError = checkBearerConfirmation(self, extractedProperties);
     if (confirmationError) {
-      return Promise.reject(new Error(confirmationError));
+      return reject(confirmationError);
     }
   }
 
   if (parserType === 'SAMLResponse') {
     const inResponseToError = checkInResponseTo(self, extractedProperties, checkSignature, options.inResponseTo);
     if (inResponseToError) {
-      return Promise.reject(new Error(inResponseToError));
+      return reject(inResponseToError);
     }
   }
 
   if (parserType === 'SAMLResponse' && !isSessionValid(self, extractedProperties)) {
-    return Promise.reject(new Error('ERR_EXPIRED_SESSION'));
+    return reject('ERR_EXPIRED_SESSION');
   }
 
   if (
@@ -948,13 +961,13 @@ async function postSimpleSignFlow(options: FlowOptions): Promise<FlowResult> {
       self.entitySetting.clockDrifts,
     )
   ) {
-    return Promise.reject(new Error('ERR_SUBJECT_UNCONFIRMED'));
+    return reject('ERR_SUBJECT_UNCONFIRMED');
   }
 
   if (parserType === 'SAMLResponse') {
     const replayError = await checkReplay(self, extractedProperties);
     if (replayError) {
-      return Promise.reject(new Error(replayError));
+      return reject(replayError);
     }
   }
 
@@ -1002,6 +1015,8 @@ export function flow(options: FlowOptions): Promise<FlowResult> {
   const binding = options.binding;
   const parserType = options.parserType;
 
+  logger.debug(`flow: dispatch binding=${binding} parserType=${parserType} type=${options.type}`);
+
   options.supportBindings = [BindingNamespace.Redirect, BindingNamespace.Post, BindingNamespace.SimpleSign];
   if (parserType === ParserType.SAMLResponse) {
     options.supportBindings = [BindingNamespace.Post, BindingNamespace.Redirect, BindingNamespace.SimpleSign];
@@ -1019,5 +1034,5 @@ export function flow(options: FlowOptions): Promise<FlowResult> {
     return postSimpleSignFlow(options);
   }
 
-  return Promise.reject(new Error('ERR_UNEXPECTED_FLOW'));
+  return reject('ERR_UNEXPECTED_FLOW');
 }
