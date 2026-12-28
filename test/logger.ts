@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import * as fs from 'fs';
+import * as path from 'path';
 import * as esaml2 from '../index';
 import {
   createLogger,
@@ -161,6 +162,30 @@ describe('SAMLFY_LOG_LEVEL env fallback', () => {
 });
 
 describe('PII discipline', () => {
+  test('source tree logger calls never reference keys or user identifiers (D6)', () => {
+    const forbiddenTokens = ['privateKey', 'user.email', 'logoutNameID', '.nameID', '.nameId'];
+    // Raw SAML content variables must only ever be referenced via `.length`.
+    const rawContent = /\b(samlContent|xmlString|rawSaml(?:Response|Request)?)\b(?!\.length)/;
+    const violations: string[] = [];
+
+    const files = fs.readdirSync(path.join(process.cwd(), 'src'), { recursive: true, encoding: 'utf8' })
+      .filter((file: string) => file.endsWith('.ts'));
+
+    for (const file of files) {
+      const lines = fs.readFileSync(path.join(process.cwd(), 'src', file), 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        if (!line.includes('logger.')) {
+          return;
+        }
+        if (forbiddenTokens.some(token => line.includes(token)) || rawContent.test(line)) {
+          violations.push(`${file}:${index + 1}`);
+        }
+      });
+    }
+
+    expect(violations).toEqual([]);
+  });
+
   test('login response logging never emits the user email or attribute values', async () => {
     const { IdentityProvider: identityProvider, ServiceProvider: serviceProvider } = esaml2;
     const idp = identityProvider({

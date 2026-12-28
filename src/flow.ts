@@ -36,10 +36,35 @@ const bindDict = wording.binding;
 const urlParams = wording.urlParams;
 const logger = createLogger('flow');
 
-/** Log the rejection code at debug and reject with an Error carrying it. */
+/**
+ * Rejection codes that indicate a security-relevant failure (replay,
+ * signature verification, octet-string mismatch) rather than routine
+ * parse/validation noise. These are logged at `warn` so they surface in
+ * production; everything else stays at `debug`.
+ */
+const SECURITY_REJECTION_CODES: ReadonlySet<string> = new Set([
+  'ERR_REPLAYED_ASSERTION',
+  'ERR_REPLAYED_REQUEST',
+  'ERR_FAILED_MESSAGE_SIGNATURE_VERIFICATION',
+  'FAILED_TO_VERIFY_SIGNATURE',
+  'ERR_MISSING_SIG_ALG',
+  'ERR_OCTET_STRING_MISMATCH',
+]);
+
+/** Log the rejection code (warn for security, debug otherwise) and reject. */
 function reject(code: string): Promise<never> {
-  logger.debug(`rejecting: ${code}`);
+  if (SECURITY_REJECTION_CODES.has(code)) {
+    logger.warn(`rejecting: ${code}`);
+  } else {
+    logger.debug(`rejecting: ${code}`);
+  }
   return Promise.reject(new Error(code));
+}
+
+/** Log an octet-string mismatch at warn (security-relevant) and throw. */
+function octetStringMismatch(): never {
+  logger.warn('rejecting: ERR_OCTET_STRING_MISMATCH');
+  throw new Error('ERR_OCTET_STRING_MISMATCH');
 }
 
 /** Result emitted by the flow dispatcher for successful inbound messages. */
@@ -456,7 +481,7 @@ function assertRedirectOctetString(
     const separator = pair.indexOf('=');
     const key = separator === -1 ? pair : pair.slice(0, separator);
     if (![direction, urlParams.relayState, urlParams.sigAlg].includes(key) || signed.has(key)) {
-      throw new Error('ERR_OCTET_STRING_MISMATCH');
+      octetStringMismatch();
     }
     signed.set(key, separator === -1 ? '' : pair.slice(separator + 1));
   }
@@ -476,7 +501,7 @@ function assertRedirectOctetString(
     || decodeQueryValue(signedSigAlg) !== decodeQueryValue(sigAlg)
     || (relayState !== undefined && !relayStateForms.includes(relayState))
   ) {
-    throw new Error('ERR_OCTET_STRING_MISMATCH');
+    octetStringMismatch();
   }
   return relayStateForms[0];
 }
@@ -501,13 +526,13 @@ function assertSimpleSignOctetString(
   const prefix = `${direction}=${xmlString}`;
   const suffix = `&${urlParams.sigAlg}=${sigAlg}`;
   if (!octetString.startsWith(prefix) || !octetString.endsWith(suffix) || octetString.length < prefix.length + suffix.length) {
-    throw new Error('ERR_OCTET_STRING_MISMATCH');
+    octetStringMismatch();
   }
   const middle = octetString.slice(prefix.length, octetString.length - suffix.length);
   const relayStatePrefix = `&${urlParams.relayState}=`;
   const signedRelayState = middle === '' ? undefined : middle.startsWith(relayStatePrefix) ? middle.slice(relayStatePrefix.length) : null;
   if (signedRelayState === null || (relayState !== undefined && relayState !== '' && signedRelayState !== relayState)) {
-    throw new Error('ERR_OCTET_STRING_MISMATCH');
+    octetStringMismatch();
   }
   return signedRelayState;
 }
