@@ -17,9 +17,11 @@ import type { ServiceProvider as Sp } from './entity-sp.js';
 import type Entity from './entity.js';
 import * as url from 'node:url';
 import { wording, namespace } from './urn.js';
+import { createLogger } from './logger.js';
 
 const binding = wording.binding;
 const urlParams = wording.urlParams;
+const logger = createLogger('binding-redirect');
 
 /** Options consumed by {@link buildRedirectURL}. */
 export interface BuildRedirectConfig {
@@ -171,6 +173,7 @@ function loginRequestRedirectURL(
     };
     rawSamlRequest = libsaml.renderTags(libsaml.defaultLoginRequestTemplate.context, tags, spSetting.templateRenderer);
   }
+  logger.debug(`loginRequestRedirectURL: id=${id} destination=${base}`);
   return {
     id,
     context: buildRedirectURL({
@@ -301,6 +304,7 @@ function loginResponseRedirectURL(
   }
 
   // SAML response over redirect binding is always signed (see SAML core 3.4.4).
+  logger.debug(`loginResponseRedirectURL: id=${id} destination=${base}`);
   return {
     id,
     context: buildRedirectURL({
@@ -375,6 +379,7 @@ function logoutRequestRedirectURL(
       ?? libsaml.defaultLogoutRequestTemplate.context;
     rawSamlRequest = libsaml.renderTags(baseTemplate, requiredTags as TagReplacementMap, initSetting.templateRenderer);
   }
+  logger.debug(`logoutRequestRedirectURL: id=${id} destination=${base}`);
   return {
     id,
     context: buildRedirectURL({
@@ -451,6 +456,7 @@ function logoutResponseRedirectURL(
       ?? libsaml.defaultLogoutResponseTemplate.context;
     rawSamlResponse = libsaml.renderTags(baseTemplate, tvalue, initSetting.templateRenderer);
   }
+  logger.debug(`logoutResponseRedirectURL: id=${id} destination=${base}`);
   return {
     id,
     context: buildRedirectURL({

@@ -18,9 +18,11 @@ import type { ServiceProvider as Sp } from './entity-sp.js';
 import type Entity from './entity.js';
 import libsaml from './libsaml.js';
 import utility, { get } from './utility.js';
+import { createLogger } from './logger.js';
 
 const binding = wording.binding;
 const urlParams = wording.urlParams;
+const logger = createLogger('binding-simplesign');
 
 /** Options consumed by {@link buildSimpleSignature}. */
 export interface BuildSimpleSignConfig {
@@ -159,6 +161,7 @@ function base64LoginRequest(
     rawSamlRequest = libsaml.renderTags(libsaml.defaultLoginRequestTemplate.context, tags, spSetting.templateRenderer);
   }
 
+  logger.debug(`base64LoginRequest: id=${id} destination=${base}`);
   let simpleSignatureContext: { signature: string; sigAlg: string } | null = null;
   if (metadata.idp.isWantAuthnRequestsSigned()) {
     const simpleSignature = buildSimpleSignature({
@@ -284,6 +287,7 @@ async function base64LoginResponse(
   }
 
   // Login response is always signed in the simple-sign binding.
+  logger.debug(`base64LoginResponse: id=${id} destination=${base}`);
   const simpleSignature = buildSimpleSignature({
     type: urlParams.samlResponse,
     context: rawSamlResponse,

@@ -18,8 +18,10 @@ import type { ServiceProvider as Sp } from './entity-sp.js';
 import type Entity from './entity.js';
 import libsaml from './libsaml.js';
 import utility, { get } from './utility.js';
+import { createLogger } from './logger.js';
 
 const binding = wording.binding;
+const logger = createLogger('binding-post');
 
 /** Shape passed to builder functions that need both IdP and SP handles. */
 interface PostIdpSpPair {
@@ -105,6 +107,7 @@ function base64LoginRequest(
     };
     rawSamlRequest = libsaml.renderTags(libsaml.defaultLoginRequestTemplate.context, tags, spSetting.templateRenderer);
   }
+  logger.debug(`base64LoginRequest: id=${id} destination=${base}`);
   if (metadata.idp.isWantAuthnRequestsSigned()) {
     const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm, transformationAlgorithms } = spSetting;
     return {
@@ -258,6 +261,7 @@ async function base64LoginResponse(
   }
 
   if (idpSetting.isAssertionEncrypted) {
+    logger.debug(`base64LoginResponse: id=${id} encryptThenSign=${encryptThenSign}`);
     const context = await libsaml.encryptAssertion(entity.idp, entity.sp, rawSamlResponse);
     if (encryptThenSign) {
       rawSamlResponse = utility.base64Decode(context) as string;
@@ -342,6 +346,7 @@ function base64LogoutRequest(
       ?? libsaml.defaultLogoutRequestTemplate.context;
     rawSamlRequest = libsaml.renderTags(baseTemplate, tvalue, initSetting.templateRenderer);
   }
+  logger.debug(`base64LogoutRequest: id=${id} destination=${metadata.target.getSingleLogoutService(binding.post) as string}`);
   if (entity.target.entitySetting.wantLogoutRequestSigned) {
     const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm, transformationAlgorithms } = initSetting;
     return {
@@ -420,6 +425,7 @@ function base64LogoutResponse(
       ?? libsaml.defaultLogoutResponseTemplate.context;
     rawSamlResponse = libsaml.renderTags(baseTemplate, tvalue, initSetting.templateRenderer);
   }
+  logger.debug(`base64LogoutResponse: id=${id} destination=${metadata.target.getSingleLogoutService(binding.post) as string}`);
   if (entity.target.entitySetting.wantLogoutResponseSigned) {
     const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm, transformationAlgorithms } = initSetting;
     return {

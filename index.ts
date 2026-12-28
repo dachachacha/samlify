@@ -13,6 +13,9 @@ import * as Extractor from './src/extractor.js';
 
 // exposed methods for customizing samlify
 import { setSchemaValidator, setDOMParserOptions } from './src/api.js';
+import { setLogger, setLogLevel } from './src/logger.js';
+
+export type { Logger, LogLevel } from './src/logger.js';
 
 export {
   Constants,
@@ -24,5 +27,8 @@ export {
   ServiceProviderInstance,
   // set context
   setSchemaValidator,
-  setDOMParserOptions
+  setDOMParserOptions,
+  // logging
+  setLogger,
+  setLogLevel
 };

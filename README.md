@@ -37,6 +37,52 @@ samlify.setSchemaValidator({
 });
 ```
 
+### Logging
+
+samlify emits structured, level-gated events from its internals (`flow`, the
+bindings, `libsaml`, metadata, and validation). By default it uses a
+dependency-free console logger at level `warn` — the same output as the bare
+`console.warn`/`console.error` calls it replaced.
+
+Inject your own logger (any winston-shaped object) so samlify's events flow into
+your structured-logging pipeline:
+
+```typescript
+import { setLogger } from '@dachachacha/samlify';
+import { createLogger } from './logger';
+
+setLogger(createLogger('')); // prefixless — samlify owns the `[samlify/<component>]` prefix
+```
+
+The injected logger is duck-typed:
+
+```typescript
+interface Logger {
+  fatal?(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+  warn(...args: unknown[]): void;
+  info?(...args: unknown[]): void;
+  debug?(...args: unknown[]): void;
+  trace?(...args: unknown[]): void;
+  isLevelEnabled?(level: string): boolean; // optional short-circuit guard
+}
+```
+
+Only `error` and `warn` are required; higher levels degrade to the first
+available method (`trace` → `debug` → `info` → `warn` → `error`).
+
+For standalone use, raise verbosity without wiring a logger:
+
+```typescript
+import { setLogLevel } from '@dachachacha/samlify';
+
+setLogLevel('debug'); // or 'trace'
+```
+
+The built-in console logger defaults to `warn` and reads the
+`SAMLFY_LOG_LEVEL` environment variable once at first use
+(`setLogLevel` takes precedence).
+
 ### Get Started
 
 ```javascript

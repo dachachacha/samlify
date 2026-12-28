@@ -9,7 +9,10 @@ import { select } from 'xpath';
 import { extract } from './extractor.js';
 import { isString, toCertificateBody } from './utility.js';
 import { parseXml } from './xml.js';
+import { createLogger } from './logger.js';
 import type { ExtractorFields } from './types.js';
+
+const logger = createLogger('metadata');
 
 /** Public interface exposed by every metadata instance. */
 export interface MetadataInterface {
@@ -74,8 +77,8 @@ function extractCertificates(xml: string, entityID?: string): Partial<Record<Cer
       certs[use].push(...values);
     } else if (!use) {
       if (values.length > 0) {
-        console.warn(
-          `[samlify] KeyDescriptor without a use attribute in metadata of ${entityID ?? 'unknown entity'}; `
+        logger.warn(
+          `KeyDescriptor without a use attribute in metadata of ${entityID ?? 'unknown entity'}; `
           + 'its certificate is used for both signing and encryption. '
           + 'Declare use="signing" or use="encryption" to restrict it.',
         );

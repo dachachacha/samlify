@@ -9,7 +9,10 @@ import { MetadataIdpOptions, MetadataIdpConstructor, XmlElementArray, XmlAttribu
 import { namespace, elementsOrder as order, type BindingType } from './urn.js';
 import libsaml from './libsaml.js';
 import { castArrayOpt, isNonEmptyArray, isString } from './utility.js';
+import { createLogger } from './logger.js';
 import xml from 'xml';
+
+const logger = createLogger('metadata-idp');
 
 /** Public interface exposed by IdP metadata instances. */
 export interface IdpMetadataInterface extends MetadataInterface {
@@ -113,7 +116,7 @@ export class IdpMetadata extends Metadata {
           descriptors.SingleLogoutService.push([{ _attr: attr }]);
         });
       } else {
-        console.warn('Construct identity  provider - missing endpoint of SingleLogoutService');
+        logger.warn('Construct identity  provider - missing endpoint of SingleLogoutService');
       }
 
       // saml-metadata §2.4.3 — emit IDPSSODescriptor children in the

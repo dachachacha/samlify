@@ -27,6 +27,9 @@ import redirectBinding from './binding-redirect.js';
 import simpleSignBinding from './binding-simplesign.js';
 import { flow } from './flow.js';
 import { isString } from './utility.js';
+import { createLogger } from './logger.js';
+
+const logger = createLogger('entity-idp');
 
 /**
  * Factory returning a new {@link IdentityProvider}. An IdP can be built
@@ -122,7 +125,7 @@ export class IdentityProvider extends Entity {
           context: entitySetting.loginResponseTemplate!.context!.replace('{AttributeStatement}', () => attributeStatement),
         };
       } else {
-        console.warn('Invalid login response template');
+        logger.warn('Invalid login response template');
       }
     }
 
@@ -222,6 +225,7 @@ export class IdentityProvider extends Entity {
     let context: BindingContext | SimpleSignBindingContext | null = null;
     switch (protocol) {
       case namespace.binding.post:
+        logger.debug('createLoginResponse: binding=post');
         context = await postBinding.base64LoginResponse(requestInfo, {
           idp: this,
           sp,
@@ -229,6 +233,7 @@ export class IdentityProvider extends Entity {
         break;
 
       case namespace.binding.simpleSign:
+        logger.debug('createLoginResponse: binding=simpleSign');
         context = await simpleSignBinding.base64LoginResponse(requestInfo, {
           idp: this,
           sp,
@@ -236,6 +241,7 @@ export class IdentityProvider extends Entity {
         break;
 
       case namespace.binding.redirect:
+        logger.debug('createLoginResponse: binding=redirect');
         return redirectBinding.loginResponseRedirectURL(requestInfo, {
           idp: this,
           sp,
@@ -261,6 +267,7 @@ export class IdentityProvider extends Entity {
    * @param req HTTP request envelope
    */
   parseLoginRequest(sp: ServiceProvider, binding: string, req: ESamlHttpRequest) {
+    logger.debug(`parseLoginRequest: binding=${binding}`);
     return flow({
       from: sp,
       self: this,
@@ -290,6 +297,7 @@ export class IdentityProvider extends Entity {
     user: SAMLUser,
     relayState?: string,
   ): Promise<BindingContext | PostBindingContext | SimpleSignBindingContext> {
+    logger.debug(`createUnsolicitedLoginResponse: binding=${binding}`);
     return this.createLoginResponse(sp, {} as RequestInfo, binding, user, { relayState });
   }
 }
