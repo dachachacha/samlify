@@ -1,6 +1,6 @@
 {
   "name": "@dachachacha/samlify",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Node.js library for SAML SSO (dachachacha fork: ESM-only, strict TS)",
   "type": "module",
   "publishConfig": {
@@ -69,10 +69,8 @@
     "vitepress/vite": "^6.4.3",
     "vitepress/@vitejs/plugin-vue/vite": "^6.4.3"
   },
-  "optionalDependencies": {
-    "@authenio/samlify-xsd-schema-validator": "^1.0.5"
-  },
   "devDependencies": {
+    "@authenio/samlify-xsd-schema-validator": "^1.0.5",
     "@eslint/js": "^9.39.5",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^25.4.0",
