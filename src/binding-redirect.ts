@@ -4,19 +4,19 @@
  * @desc Binding-level API for SAML HTTP-Redirect. Builds signed/unsigned
  * redirect URLs for login/logout requests and responses.
  */
-import utility, { get } from './utility';
-import libsaml from './libsaml';
+import utility, { get } from './utility.js';
+import libsaml from './libsaml.js';
 import type {
   BindingContext,
   RequestInfo,
   SAMLUser,
   TagReplacementMap,
-} from './types';
-import type { IdentityProvider as Idp } from './entity-idp';
-import type { ServiceProvider as Sp } from './entity-sp';
-import type Entity from './entity';
-import * as url from 'url';
-import { wording, namespace } from './urn';
+} from './types.js';
+import type { IdentityProvider as Idp } from './entity-idp.js';
+import type { ServiceProvider as Sp } from './entity-sp.js';
+import type Entity from './entity.js';
+import * as url from 'node:url';
+import { wording, namespace } from './urn.js';
 
 const binding = wording.binding;
 const urlParams = wording.urlParams;
@@ -246,7 +246,7 @@ function loginResponseRedirectURL(
     SubjectConfirmationDataNotOnOrAfter: fiveMinutesLaterTime.toISOString(),
     NameIDFormat: selectedNameIDFormat,
     NameID: user.email || '',
-    InResponseTo: get<string>(requestInfo as Record<string, unknown>, 'extract.request.id', '') as string,
+    InResponseTo: undefined,
     AuthnStatement: '',
     AttributeStatement: '',
   };
@@ -270,7 +270,13 @@ function loginResponseRedirectURL(
     // overridden (closes #388); otherwise fall back to the library default.
     const baseTemplate = idpSetting.tagPrefixedDefaults?.loginResponseTemplate?.context
       ?? libsaml.defaultLoginResponseTemplate.context;
-    rawSamlResponse = libsaml.renderTags(baseTemplate, tvalue, idpSetting.templateRenderer);
+    // Inject the per-user AuthnStatement before rendering so the template
+    // engine does not XML-escape it.
+    const authnStatement = libsaml.authnStatementBuilder(user, idpSetting.authnContextClassRef);
+    const template = authnStatement
+      ? baseTemplate.replace('{AuthnStatement}', () => authnStatement)
+      : baseTemplate;
+    rawSamlResponse = libsaml.renderTags(template, tvalue, idpSetting.templateRenderer);
   }
 
   const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm } = idpSetting;

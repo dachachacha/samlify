@@ -3,8 +3,8 @@
  * @author tngan
  * @desc Common helpers (encoding, compression, certificate / key handling).
  */
-import { X509Certificate, createPrivateKey } from 'crypto';
-import { deflateRawSync, inflateRawSync } from 'zlib';
+import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
 const BASE64_STR = 'base64';
 
@@ -158,6 +158,14 @@ function deflateString(message: string): number[] {
  */
 export function inflateString(compressedString: string, maxOutputLength: number = MAX_INFLATED_MESSAGE_SIZE): string {
   const inputBuffer = Buffer.from(compressedString, BASE64_STR);
+  // Some SPs send base64-encoded AuthnRequests without the DEFLATE
+  // compression the HTTP-Redirect binding requires (non-compliant, but seen
+  // in the wild). Detect an already-XML payload and return it unmodified
+  // instead of failing to inflate.
+  const decoded = inputBuffer.toString('utf8');
+  if (decoded.trimStart().startsWith('<')) {
+    return decoded;
+  }
   try {
     return inflateRawSync(inputBuffer, { maxOutputLength }).toString('utf8');
   } catch (e) {

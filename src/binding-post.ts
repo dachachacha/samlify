@@ -6,18 +6,18 @@
  * HTML form.
  */
 
-import { wording, StatusCode } from './urn';
+import { wording, StatusCode } from './urn.js';
 import type {
   BindingContext,
   RequestInfo,
   SAMLUser,
   TagReplacementMap,
-} from './types';
-import type { IdentityProvider as Idp } from './entity-idp';
-import type { ServiceProvider as Sp } from './entity-sp';
-import type Entity from './entity';
-import libsaml from './libsaml';
-import utility, { get } from './utility';
+} from './types.js';
+import type { IdentityProvider as Idp } from './entity-idp.js';
+import type { ServiceProvider as Sp } from './entity-sp.js';
+import type Entity from './entity.js';
+import libsaml from './libsaml.js';
+import utility, { get } from './utility.js';
 
 const binding = wording.binding;
 
@@ -190,7 +190,9 @@ async function base64LoginResponse(
     SubjectConfirmationDataNotOnOrAfter: fiveMinutesLater,
     NameIDFormat: selectedNameIDFormat,
     NameID: user.email || '',
-    InResponseTo: get<string>(requestInfo as Record<string, unknown>, 'extract.request.id', '') as string,
+    // Omitted when no request is supplied (IdP-initiated flow); the legacy
+    // and strict template engines both drop the attribute for null/undefined.
+    InResponseTo: undefined,
     AuthnStatement: '',
     AttributeStatement: '',
   };
@@ -212,7 +214,13 @@ async function base64LoginResponse(
     // overridden (closes #388); otherwise fall back to the library default.
     const baseTemplate = idpSetting.tagPrefixedDefaults?.loginResponseTemplate?.context
       ?? libsaml.defaultLoginResponseTemplate.context;
-    rawSamlResponse = libsaml.renderTags(baseTemplate, tvalue, idpSetting.templateRenderer);
+    // Inject the per-user AuthnStatement before rendering so the template
+    // engine does not XML-escape it.
+    const authnStatement = libsaml.authnStatementBuilder(user, idpSetting.authnContextClassRef);
+    const template = authnStatement
+      ? baseTemplate.replace('{AuthnStatement}', () => authnStatement)
+      : baseTemplate;
+    rawSamlResponse = libsaml.renderTags(template, tvalue, idpSetting.templateRenderer);
   }
   const { privateKey, privateKeyPass, requestSignatureAlgorithm: signatureAlgorithm } = idpSetting;
   const config = {

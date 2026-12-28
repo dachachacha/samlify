@@ -1,8 +1,21 @@
 {
-  "name": "samlify",
-  "version": "2.15.1",
-  "description": "Node.js library for SAML SSO",
+  "name": "@dachachacha/samlify",
+  "version": "3.0.1",
+  "description": "Node.js library for SAML SSO (dachachacha fork: ESM-only, strict TS)",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "build/index.js",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./build/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "keywords": [
     "nodejs",
     "saml2",
@@ -20,6 +33,7 @@
   "scripts": {
     "clean": "rm -rf build types",
     "build": "yarn clean && tsc",
+    "prepare": "tsc",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
@@ -36,7 +50,7 @@
   ],
   "author": "tngan",
   "repository": {
-    "url": "https://github.com/tngan/samlify",
+    "url": "https://github.com/dachachacha/samlify",
     "type": "git"
   },
   "license": "MIT",
@@ -60,6 +74,8 @@
     "@eslint/js": "^9.39.5",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^25.4.0",
+    "@types/xml": "^1.0.11",
+    "@types/xml-escape": "^1.1.3",
     "@vitest/coverage-v8": "^4.1.11",
     "eslint": "^9.39.5",
     "typescript": "^5.9.3",

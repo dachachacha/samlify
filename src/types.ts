@@ -1,11 +1,11 @@
-import type { TemplateRenderer } from './template';
-import { LoginResponseTemplate } from './libsaml';
+import type { TemplateRenderer } from './template.js';
+import { LoginResponseTemplate } from './libsaml.js';
 
-export { IdentityProvider as IdentityProviderConstructor } from './entity-idp';
-export { IdpMetadata as IdentityProviderMetadata } from './metadata-idp';
+export { IdentityProvider as IdentityProviderConstructor } from './entity-idp.js';
+export { IdpMetadata as IdentityProviderMetadata } from './metadata-idp.js';
 
-export { ServiceProvider as ServiceProviderConstructor } from './entity-sp';
-export { SpMetadata as ServiceProviderMetadata } from './metadata-sp';
+export { ServiceProvider as ServiceProviderConstructor } from './entity-sp.js';
+export { SpMetadata as ServiceProviderMetadata } from './metadata-sp.js';
 
 /** Raw metadata payload: either the XML contents or a path. */
 export type MetadataFile = string | Buffer;
@@ -53,7 +53,8 @@ export type ExtractorValue =
   | number
   | boolean
   | null
-  | Record<string, string | string[]>;
+  | Record<string, string | string[]>
+  | Record<string, string | string[]>[];
 
 /**
  * Result object produced by `extract`. Keys depend on the fields requested;
@@ -125,6 +126,8 @@ export interface SAMLUser {
   email?: string;
   logoutNameID?: string;
   sessionIndex?: string;
+  /** Session expiry emitted as `SessionNotOnOrAfter` on the AuthnStatement. */
+  sessionNotOnOrAfter?: string;
   [key: string]: unknown;
 }
 
@@ -426,6 +429,12 @@ export interface IdentityProviderSettings {
 
   /** Login response template with optional attribute statements. */
   loginResponseTemplate?: LoginResponseTemplate;
+
+  /**
+   * AuthnContextClassRef emitted in the login response's AuthnStatement
+   * (saml-core §2.7.2.2). Omitted from the AuthnStatement when unset.
+   */
+  authnContextClassRef?: string;
 
   /** Logout request XML template. */
   logoutRequestTemplate?: SAMLDocumentTemplate;

@@ -150,6 +150,11 @@ describe('utility helpers', () => {
     expect(() => utility.inflateString(utility.base64Encode('not deflate data'))).toThrow(/invalid|incorrect/i);
   });
 
+  test('utility default — inflateString accepts non-deflated base64 XML (F4)', () => {
+    const raw = '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="_x"/>';
+    expect(utility.inflateString(utility.base64Encode(raw))).toBe(raw);
+  });
+
   test('utility default — applyDefault merges right onto left', () => {
     expect(utility.applyDefault({ a: 1, b: 2 }, { b: 3, c: 4 })).toEqual({ a: 1, b: 3, c: 4 });
   });
@@ -350,6 +355,22 @@ describe('libsaml — pure helpers', () => {
     expect(xml).toContain('NameFormat="fmt"');
     expect(xml).toContain('xsi:type="xs:string"');
     expect(xml).toContain('{attrUserEmail}');
+  });
+
+  test('authnStatementBuilder renders session + authn context, escaping values (F2)', () => {
+    const stmt = libsaml.authnStatementBuilder(
+      { sessionIndex: 's<1', sessionNotOnOrAfter: '2026-12-27T12:00:00Z' },
+      'urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport',
+    );
+    expect(stmt).toContain('<saml:AuthnStatement');
+    expect(stmt).toContain('SessionIndex="s&lt;1"');
+    expect(stmt).toContain('SessionNotOnOrAfter="2026-12-27T12:00:00Z"');
+    expect(stmt).toContain('<saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef>');
+  });
+
+  test('authnStatementBuilder returns empty without session/context info (F2)', () => {
+    expect(libsaml.authnStatementBuilder({})).toBe('');
+    expect(libsaml.authnStatementBuilder({ sessionIndex: undefined })).toBe('');
   });
 
   test('createKeySection emits the expected element tree', () => {
@@ -1544,6 +1565,17 @@ describe('Per-request relayState (#163)', () => {
         { relayState: 'resp-redirect' },
       );
       expect(result.context).toContain(`RelayState=${encodeURIComponent('resp-redirect')}`);
+    });
+
+    test('createUnsolicitedLoginResponse omits InResponseTo (F1)', async () => {
+      const result = await idpDefault.createUnsolicitedLoginResponse(
+        spDefault,
+        'post',
+        { email: 'u@x' },
+      ) as { context: string };
+      const decoded = Buffer.from(result.context, 'base64').toString('utf8');
+      expect(decoded).toContain('<samlp:Response');
+      expect(decoded).not.toContain('InResponseTo=');
     });
 
     test('options bag: relayState propagates through simpleSign binding', async () => {

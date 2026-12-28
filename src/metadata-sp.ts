@@ -4,16 +4,16 @@
  * @desc Metadata of a service provider (SP). Accepts either a raw XML
  * document or a structured options object and presents a normalised API.
  */
-import Metadata, { MetadataInterface } from './metadata';
+import Metadata, { MetadataInterface } from './metadata.js';
 import {
   MetadataSpConstructor,
   MetadataSpOptions,
   XmlElementArray,
   XmlAttributeMap,
-} from './types';
-import { namespace, elementsOrder as order } from './urn';
-import libsaml from './libsaml';
-import { castArrayOpt, isNonEmptyArray, isString } from './utility';
+} from './types.js';
+import { namespace, elementsOrder as order, type BindingType } from './urn.js';
+import libsaml from './libsaml.js';
+import { castArrayOpt, isNonEmptyArray, isString } from './utility.js';
 import xml from 'xml';
 
 /** Public interface exposed by SP metadata instances. */
@@ -163,7 +163,7 @@ export class SpMetadata extends Metadata {
             'xmlns:ds': 'http://www.w3.org/2000/09/xmldsig#',
           },
         }, { SPSSODescriptor }],
-      }]);
+      }] as unknown as Parameters<typeof xml>[0]);
     }
 
     super(meta as string | Buffer, [
@@ -204,7 +204,7 @@ export class SpMetadata extends Metadata {
   public getAssertionConsumerService(binding: string): string | string[] {
     if (isString(binding)) {
       let location: string | undefined;
-      const bindName = namespace.binding[binding];
+      const bindName = namespace.binding[binding as BindingType];
       const acs = (this.meta as Record<string, unknown>).assertionConsumerService as
         | Array<{ binding: string; location: string }>
         | { binding: string; location: string };

@@ -5,24 +5,25 @@
  * encryption/decryption, and XPath helpers used by the higher-level flows.
  */
 
-import utility, { flattenDeep, isString, escapeXPathValue, camelCase } from './utility';
-import { algorithms, wording, namespace } from './urn';
+import utility, { flattenDeep, isString, escapeXPathValue, camelCase } from './utility.js';
+import { algorithms, wording, namespace } from './urn.js';
 import { select, SelectReturnType } from 'xpath';
-import { MetadataInterface } from './metadata';
+import { MetadataInterface } from './metadata.js';
 import { SignedXml } from 'xml-crypto';
 import * as xmlenc from '@authenio/xml-encryption';
-import { getContext } from './api';
-import { parseXml } from './xml';
-import { renderTemplate, escapeXmlValue, placeholderName } from './template';
-import type { TemplateRenderer } from './template';
-import * as crypto from 'crypto';
-import * as fs from 'fs';
+import { getContext } from './api.js';
+import { parseXml } from './xml.js';
+import { renderTemplate, escapeXmlValue, placeholderName } from './template.js';
+import type { TemplateRenderer } from './template.js';
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
 import type {
   EntitySetting,
   SignatureConfig,
   TagReplacementMap,
   XmlElementArray,
-} from './types';
+  SAMLUser,
+} from './types.js';
 
 const signatureAlgorithms = algorithms.signature;
 const digestAlgorithms = algorithms.digest;
@@ -421,7 +422,7 @@ const libSaml = () => {
    * @returns digest algorithm URI or undefined when unsupported
    */
   function getDigestMethod(sigAlg: string): string | undefined {
-    return digestAlgorithms[sigAlg];
+    return (digestAlgorithms as Record<string, string>)[sigAlg];
   }
 
   /**
@@ -598,6 +599,41 @@ const libSaml = () => {
         ? renderTemplate(attributeStatementTemplate.context, {})
         : attributeStatementTemplate.context;
       return statement.replace('{Attributes}', () => attr);
+    },
+
+    /**
+     * Build a serialized `<saml:AuthnStatement>` from the authenticated
+     * user's session details and the IdP's configured `authnContextClassRef`.
+     * Returns an empty string when no session or context information is
+     * available, so the `{AuthnStatement}` placeholder renders to nothing
+     * (preserving the historical default where it was always empty).
+     *
+     * Values are XML-escaped; the result is injected into the template
+     * *before* rendering so the template engine does not re-escape it.
+     *
+     * @param user authenticated user
+     * @param authnContextClassRef IdP AuthnContextClassRef (saml-core §2.7.2.2)
+     * @returns serialized XML fragment, or '' when empty
+     */
+    authnStatementBuilder(user: SAMLUser, authnContextClassRef?: string): string {
+      const sessionIndex = user.sessionIndex;
+      const sessionNotOnOrAfter = user.sessionNotOnOrAfter;
+      if (!sessionIndex && !sessionNotOnOrAfter && !authnContextClassRef) {
+        return '';
+      }
+      let out = `<saml:AuthnStatement AuthnInstant="${new Date().toISOString()}"`;
+      if (sessionIndex) {
+        out += ` SessionIndex="${escapeXmlValue(sessionIndex)}"`;
+      }
+      if (sessionNotOnOrAfter) {
+        out += ` SessionNotOnOrAfter="${escapeXmlValue(sessionNotOnOrAfter)}"`;
+      }
+      if (authnContextClassRef) {
+        out += `><saml:AuthnContext><saml:AuthnContextClassRef>${escapeXmlValue(authnContextClassRef)}</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>`;
+      } else {
+        out += '/>';
+      }
+      return out;
     },
 
     /**

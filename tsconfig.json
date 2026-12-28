@@ -1,17 +1,16 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "declaration": true,
     "declarationDir": "types",
-    "downlevelIteration": true,
     "sourceMap": true,
     "outDir": "./build",
-    "strictNullChecks": true,
+    "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "lib": ["es2015"]
+    "lib": ["ES2022"]
   },
   "include": [
     "src/**/*.ts",

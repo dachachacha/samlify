@@ -4,7 +4,7 @@
  * @desc Identity provider: builds login responses and parses inbound
  * login requests coming from a service provider.
  */
-import Entity from './entity';
+import Entity from './entity.js';
 import type {
   BindingContext,
   ESamlHttpRequest,
@@ -18,15 +18,15 @@ import type {
   ServiceProviderConstructor as ServiceProvider,
   CreateLoginResponseOptions,
   CustomTagReplacement,
-} from './types';
-import { normalizeCreateLoginResponseOptions } from './options';
-import libsaml from './libsaml';
-import { namespace } from './urn';
-import postBinding from './binding-post';
-import redirectBinding from './binding-redirect';
-import simpleSignBinding from './binding-simplesign';
-import { flow } from './flow';
-import { isString } from './utility';
+} from './types.js';
+import { normalizeCreateLoginResponseOptions } from './options.js';
+import libsaml from './libsaml.js';
+import { namespace, type BindingType } from './urn.js';
+import postBinding from './binding-post.js';
+import redirectBinding from './binding-redirect.js';
+import simpleSignBinding from './binding-simplesign.js';
+import { flow } from './flow.js';
+import { isString } from './utility.js';
 
 /**
  * Factory returning a new {@link IdentityProvider}. An IdP can be built
@@ -218,7 +218,7 @@ export class IdentityProvider extends Entity {
     const encryptThenSign = opts.encryptThenSign;
     const relayState = opts.relayState;
 
-    const protocol = namespace.binding[binding];
+    const protocol = namespace.binding[binding as BindingType];
     let context: BindingContext | SimpleSignBindingContext | null = null;
     switch (protocol) {
       case namespace.binding.post:
@@ -270,5 +270,26 @@ export class IdentityProvider extends Entity {
       binding,
       request: req,
     });
+  }
+
+  /**
+   * Build an unsolicited (IdP-initiated) login response.
+   *
+   * No prior `AuthnRequest` exists, so `InResponseTo` is omitted from the
+   * response (saml-core §3.2.2) and the SP's AssertionConsumerService is
+   * resolved from its metadata rather than from the request.
+   *
+   * @param sp target service provider
+   * @param binding `post`, `simpleSign`, or `redirect`
+   * @param user authenticated user
+   * @param relayState optional RelayState
+   */
+  public createUnsolicitedLoginResponse(
+    sp: ServiceProvider,
+    binding: string,
+    user: SAMLUser,
+    relayState?: string,
+  ): Promise<BindingContext | PostBindingContext | SimpleSignBindingContext> {
+    return this.createLoginResponse(sp, {} as RequestInfo, binding, user, { relayState });
   }
 }

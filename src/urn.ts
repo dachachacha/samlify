@@ -234,4 +234,7 @@ const elementsOrder = {
   },
 };
 
+/** Short protocol-binding names accepted as the `binding` argument throughout the API. */
+export type BindingType = keyof typeof namespace.binding;
+
 export { namespace, tags, algorithms, wording, elementsOrder, messageConfigurations };

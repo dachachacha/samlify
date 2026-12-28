@@ -5,11 +5,11 @@
  * and POST-SimpleSign flows, handling decoding, schema validation, status
  * checks, signature verification, and time-window validation.
  */
-import { inflateString, base64Decode, uniq, notEmpty } from './utility';
-import { verifyTime } from './validator';
-import { parseXml } from './xml';
+import { inflateString, base64Decode, uniq, notEmpty } from './utility.js';
+import { verifyTime } from './validator.js';
+import { parseXml } from './xml.js';
 import { select } from 'xpath';
-import libsaml, { assertAllowedSignatureAlgorithm } from './libsaml';
+import libsaml, { assertAllowedSignatureAlgorithm } from './libsaml.js';
 import {
   extract,
   loginRequestFields,
@@ -19,9 +19,9 @@ import {
   ExtractorFields,
   logoutResponseStatusFields,
   loginResponseStatusFields,
-} from './extractor';
-import type { ESamlHttpRequest, ExtractorResult } from './types';
-import type Entity from './entity';
+} from './extractor.js';
+import type { ESamlHttpRequest, ExtractorResult } from './types.js';
+import type Entity from './entity.js';
 
 import {
   BindingNamespace,
@@ -29,7 +29,7 @@ import {
   wording,
   namespace,
   StatusCode,
-} from './urn';
+} from './urn.js';
 
 const bindDict = wording.binding;
 const urlParams = wording.urlParams;
