@@ -991,7 +991,7 @@ const libSaml = () => {
           }, (err, res) => {
             /* v8 ignore start */
             if (err) {
-              logger.error('assertion encryption failed:', err instanceof Error ? err.message : String(err));
+              logger.error('assertion encryption failed:', err);
               return reject(new Error('ERR_EXCEPTION_OF_ASSERTION_ENCRYPTION'));
             }
             if (!res) {
@@ -1061,7 +1061,7 @@ const libSaml = () => {
         }, (err, res) => {
           /* v8 ignore start */
           if (err) {
-            logger.error('assertion decryption failed:', err instanceof Error ? err.message : String(err));
+            logger.error('assertion decryption failed:', err);
             return reject(new Error('ERR_EXCEPTION_OF_ASSERTION_DECRYPTION'));
           }
           if (!res) {
